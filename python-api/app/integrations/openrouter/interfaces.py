@@ -1,10 +1,13 @@
 from abc import ABC, abstractmethod
 from typing import List, Generator, Union
 from .schemas import (
-    CompletionRequest, CompletionResponse,
-    ChatCompletionRequest, ChatCompletionResponse,
-    GenerationResponse
+    CompletionRequest,
+    CompletionResponse,
+    ChatCompletionRequest,
+    ChatCompletionResponse,
+    GenerationResponse,
 )
+
 
 class LLMProviderInterface(ABC):
     @abstractmethod
@@ -16,7 +19,9 @@ class LLMProviderInterface(ABC):
         pass
 
     @abstractmethod
-    def stream_chat_completion(self, payload: ChatCompletionRequest) -> Generator[Union[dict, ChatCompletionResponse], None, None]:
+    def stream_chat_completion(
+        self, payload: ChatCompletionRequest
+    ) -> Generator[Union[dict, ChatCompletionResponse], None, None]:
         pass
 
     @abstractmethod
