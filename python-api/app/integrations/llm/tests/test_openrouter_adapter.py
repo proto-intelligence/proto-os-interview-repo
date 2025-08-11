@@ -1,4 +1,5 @@
 from unittest.mock import Mock, patch
+import pytest
 
 
 from app.integrations.llm.adapters.openrouter import OpenRouterAdapter
@@ -13,6 +14,23 @@ from app.integrations.llm.schemas import Role
 class TestOpenRouterAdapter:
     def _adapter_with_mocks(self) -> OpenRouterAdapter:
         return OpenRouterAdapter(api_key="key")
+
+    def test_init_with_options(self):
+        """Test that OpenRouterAdapter can pass timeout and max_retries options"""
+        with patch("app.integrations.llm.http.OpenAI") as mock_openai:
+            mock_client = Mock()
+            mock_openai.return_value = mock_client
+
+            adapter = OpenRouterAdapter(api_key="test_key", timeout=60.0, max_retries=5)
+
+            mock_openai.assert_called_once_with(
+                api_key="test_key",
+                base_url="https://openrouter.ai/api/v1",
+                max_retries=5,
+                timeout=60.0,
+            )
+
+            assert adapter.http.client == mock_client
 
     @patch("app.integrations.llm.http.OpenAI")
     def test_chat_completion_success(self, mock_openai):
@@ -174,7 +192,7 @@ class TestOpenRouterAdapter:
         assert credits == {"quota": 123}
 
     @patch("app.integrations.llm.http.OpenAI")
-    def test_get_generation_happy(self, mock_openai):
+    def test_get_generation_success(self, mock_openai):
         mock_client = Mock()
         mock_client._client = Mock()
         mock_response = Mock()
@@ -198,15 +216,13 @@ class TestOpenRouterAdapter:
 
     @patch("app.integrations.llm.http.OpenAI")
     def test_get_generation_error(self, mock_openai):
+        """Test error handling when get_generation fails"""
         mock_client = Mock()
         mock_client._client = Mock()
+
         mock_response = Mock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "id": "gen-1",
-            "created_at": "t",
-            "model": "m",
-        }
+        mock_response.status_code = 404
+        mock_response.json.return_value = {"error": {"message": "Generation not found"}}
         mock_client._client.get.return_value = mock_response
 
         mock_openai.return_value = mock_client
@@ -214,7 +230,9 @@ class TestOpenRouterAdapter:
         adapter = self._adapter_with_mocks()
         adapter.http.client = mock_client
 
-        gen = adapter.get_generation("gen-1")
-        assert gen.id == "gen-1"
-        assert gen.created_at == "t"
-        assert gen.model == "m"
+        from app.integrations.llm.errors import LLMError
+
+        with pytest.raises(LLMError) as exc_info:
+            adapter.get_generation("gen-1")
+
+        assert "Generation not found" in str(exc_info.value)
