@@ -12,10 +12,6 @@ class Role(str, Enum):
 
 
 class Message(BaseModel):
-    """
-    Represents a single message in the conversation for chat completion.
-    """
-
     role: Role = Field(
         ...,
         description="The role of the message author. One of 'system', 'user', 'assistant', 'developer', or 'tool'.",
@@ -24,10 +20,6 @@ class Message(BaseModel):
 
 
 class JsonSchemaDefinition(BaseModel):
-    """
-    Defines the structure of a strict JSON schema for structured responses.
-    """
-
     name: str = Field(..., description="The name of the JSON schema.")
     strict: bool = Field(
         default=True, description="Whether to enforce strict JSON schema validation."
@@ -38,10 +30,6 @@ class JsonSchemaDefinition(BaseModel):
 
 
 class ResponseFormat(BaseModel):
-    """
-    Used to enforce structured responses from compatible models.
-    """
-
     type: Literal["json_schema"] = Field(
         ...,
         description="The type of response format. Currently only 'json_schema' is supported.",
@@ -51,11 +39,27 @@ class ResponseFormat(BaseModel):
     )
 
 
-class CompletionRequest(BaseModel):
-    """
-    Request for /completions.
-    """
+# Streaming response models
+class StreamDelta(BaseModel):
+    role: Optional[Role] = None
+    content: Optional[str] = None
 
+
+class StreamChoice(BaseModel):
+    index: int
+    delta: Union[Dict[str, Any], StreamDelta]
+    finish_reason: Optional[str] = None
+
+
+class StreamResponse(BaseModel):
+    id: Optional[str] = None
+    object: Optional[str] = None
+    created: Optional[int] = None
+    model: Optional[str] = None
+    choices: List[StreamChoice]
+
+
+class CompletionRequest(BaseModel):
     model: str = Field(..., description="The model to use for the completion.")
     prompt: str = Field(..., description="The prompt to use for the completion.")
     max_tokens: Optional[int] = Field(
@@ -130,10 +134,6 @@ class CompletionRequest(BaseModel):
 
 
 class CompletionChoice(BaseModel):
-    """
-    Represents a single completion alternative from the OpenRouter API.
-    """
-
     text: str = Field(..., description="The generated text completion.")
     finish_reason: Optional[str] = Field(
         default=None, description="The reason the model stopped generating tokens."
@@ -151,10 +151,6 @@ class CompletionChoice(BaseModel):
 
 
 class CompletionResponse(BaseModel):
-    """
-    Response from /completions.
-    """
-
     id: str = Field(..., description="A unique identifier for the completion.")
     object: str = Field(
         ..., description="The object type, which is always 'text_completion'."
@@ -176,10 +172,6 @@ class CompletionResponse(BaseModel):
 
 
 class ChatCompletionRequest(BaseModel):
-    """
-    Request for /chat/completions.
-    """
-
     model: str = Field(..., description="The model to use for the chat completion.")
     messages: List[Message] = Field(
         ..., description="A list of messages comprising the conversation so far."
@@ -260,10 +252,6 @@ class ChatCompletionRequest(BaseModel):
 
 
 class ChatCompletionChoice(BaseModel):
-    """
-    Single generated message alternative.
-    """
-
     index: int = Field(
         ..., description="The index of the choice in the list of choices."
     )
@@ -274,10 +262,6 @@ class ChatCompletionChoice(BaseModel):
 
 
 class ChatCompletionResponse(BaseModel):
-    """
-    Response from /chat/completions.
-    """
-
     id: str = Field(..., description="A unique identifier for the chat completion.")
     object: str = Field(
         ..., description="The object type, which is always 'chat.completion'."
@@ -293,10 +277,6 @@ class ChatCompletionResponse(BaseModel):
 
 
 class GenerationResponse(BaseModel):
-    """
-    Response from /generations.
-    """
-
     id: str = Field(..., description="A unique identifier for the generation.")
     total_cost: Optional[float] = Field(
         default=None, description="The total cost of the generation in credits."

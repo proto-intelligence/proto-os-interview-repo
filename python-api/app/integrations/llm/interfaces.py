@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import List, Generator, Union
+
 from .schemas import (
     CompletionRequest,
     CompletionResponse,
@@ -24,18 +25,14 @@ class LLMProviderInterface(ABC):
     ) -> Generator[Union[dict, ChatCompletionResponse], None, None]:
         pass
 
-    @abstractmethod
     def get_generation(self, generation_id: str) -> GenerationResponse:
-        pass
+        raise NotImplementedError
 
-    @abstractmethod
     def list_models(self) -> List[str]:
-        pass
+        raise NotImplementedError
 
-    @abstractmethod
     def list_model_endpoints(self, model_id: str) -> List[str]:
-        pass
+        raise NotImplementedError
 
-    @abstractmethod
     def get_credits(self) -> dict:
-        pass
+        raise NotImplementedError
