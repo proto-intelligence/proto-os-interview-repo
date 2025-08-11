@@ -1,66 +1,68 @@
 from fastapi import APIRouter, HTTPException, Path, Query
 from fastapi.responses import StreamingResponse
 from typing import Generator
+import json
 
-from app.integrations.openrouter.client import OpenRouterClient
-from app.integrations.openrouter.schemas import (
+from app.integrations.llm.factory import get_provider
+from app.integrations.llm.schemas import (
     CompletionRequest,
     CompletionResponse,
     ChatCompletionRequest,
     ChatCompletionResponse,
-    GenerationResponse
+    GenerationResponse,
 )
-
-import requests
+from app.integrations.llm.errors import LLMError
 
 router = APIRouter()
 
-client = OpenRouterClient()
+client = get_provider("openrouter")
+
 
 @router.post("/completions", response_model=CompletionResponse, tags=["OpenRouter"])
-def create_completion(payload: CompletionRequest):
+def completion(payload: CompletionRequest):
     try:
         return client.completion(payload)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/chat/completions", response_model=ChatCompletionResponse, tags=["OpenRouter"])
-def create_chat_completion(payload: ChatCompletionRequest):
+
+@router.post(
+    "/chat/completions", response_model=ChatCompletionResponse, tags=["OpenRouter"]
+)
+def chat_completion(payload: ChatCompletionRequest):
     try:
+        if payload.stream:
+
+            def event_generator() -> Generator[str, None, None]:
+                for chunk in client.stream_chat_completion(payload):
+                    if hasattr(chunk, "model_dump_json"):
+                        payload_str = chunk.model_dump_json()
+                    else:
+                        payload_str = json.dumps(chunk)
+                    yield f"data: {payload_str}\n\n"
+
+            return StreamingResponse(event_generator(), media_type="text/event-stream")
         return client.chat_completion(payload)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/chat/completions/stream", tags=["OpenRouter"])
-def stream_chat_completion(payload: ChatCompletionRequest):
-    try:
-        def event_generator() -> Generator[str, None, None]:
-            for chunk in client.stream_chat_completion(payload):
-                yield f"data: {chunk}\n\n"
-        return StreamingResponse(event_generator(), media_type="text/event-stream")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@router.post("/chat/completions/schema", tags=["OpenRouter"])
-def structured_chat_completion(payload: ChatCompletionRequest):
-    try:
-        if not payload.model:
-            raise HTTPException(status_code=400, detail="Model must be specified")
-        return client.chat_completion_with_schema(payload)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/generations", response_model=GenerationResponse, tags=["OpenRouter"])
 def get_generation(generation_id: str = Query(..., description="ID of the generation")):
     try:
         return client.get_generation(generation_id)
-    except requests.HTTPError as http_err:
-        if http_err.response.status_code == 404:
-            raise HTTPException(status_code=404, detail=f"Generation ID '{generation_id}' not found.")
+    except LLMError as llm_err:
+        if llm_err.status_code == 404 or "404" in str(llm_err):
+            raise HTTPException(
+                status_code=404, detail=f"Generation ID '{generation_id}' not found."
+            )
         else:
-            raise HTTPException(status_code=http_err.response.status_code, detail=http_err.response.text)
+            raise HTTPException(
+                status_code=llm_err.status_code or 500, detail=llm_err.message
+            )
     except Exception as e:
-        raise HTTPException(status_code=500, detail="Internal server error.")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.get("/models", response_model=list[str], tags=["OpenRouter"])
 def list_models():
@@ -69,6 +71,7 @@ def list_models():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @router.get("/models/endpoints", response_model=list[dict], tags=["OpenRouter"])
 def list_model_endpoints(model_id: str = Query(..., description="Model identifier")):
     try:
@@ -76,6 +79,7 @@ def list_model_endpoints(model_id: str = Query(..., description="Model identifie
         return endpoints
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.get("/credits", tags=["OpenRouter"])
 def get_credits():
