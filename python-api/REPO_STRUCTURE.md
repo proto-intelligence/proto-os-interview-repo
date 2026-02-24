@@ -1,34 +1,68 @@
-my_api_project/
-├── app/
-│   ├── api/
-│   │   └── v1/
-│   │       └── users/
-│   │           ├── routes.py
-│   │           ├── schemas.py
-│   │           └── test_routes.py
-│   ├── core/
-│   │   ├── config.py
-│   │   ├── events.py
-│   │   └── logging.py
-│   ├── services/
-│   │   ├── user_service.py
-│   │   └── test_user_service.py
-│   ├── integrations/
-│   │   ├── stripe/
-│   │   │   ├── client.py
-│   │   │   └── webhooks.py
-│   │   ├── gcp/
-│   │   │   ├── pubsub_client.py
-│   │   │   └── storage_client.py
-│   │   └── ...
-│   ├── utils/
-│   │   └── sse.py
-│   └── main.py
-├── settings/
-│   ├── base.py
-│   ├── dev.py
-│   ├── prod.py
-│   └── test.py
-├── .env
+python-api/
+├── Makefile
+├── README.md
+├── REPO_STRUCTURE.md
+├── integrations
+│   └── openrouter
+│       ├── __init__.py
+│       ├── client.py
+│       ├── exceptions.py
+│       └── models.py
+├── main.py
 ├── pyproject.toml
-└── README.md
+├── pytest.ini
+├── railway.json
+├── src
+│   ├── api
+│   │   ├── auth
+│   │   │   ├── router.py
+│   │   │   └── schemas.py
+│   │   └── llm
+│   │       ├── consumer.py
+│   │       ├── exceptions.py
+│   │       ├── router.py
+│   │       └── schemas.py
+│   ├── config
+│   │   ├── base.py
+│   │   ├── dependency_injection
+│   │   │   └── container.py
+│   │   ├── development.py
+│   │   ├── production.py
+│   │   └── staging.py
+│   ├── core
+│   │   └── llm
+│   │       ├── consumer.py
+│   │       ├── interface.py
+│   │       └── schemas.py
+│   ├── infrastructure
+│   │   ├── cache
+│   │   │   └── base.py
+│   │   ├── db
+│   │   │   ├── base.py
+│   │   │   └── models
+│   │   │       └── auth.py
+│   │   ├── middleware
+│   │   │   └── base.py
+│   │   ├── repositories
+│   │   │   └── base.py
+│   │   └── services
+│   │       └── llm.py
+│   └── utils
+│       └── logger.py
+├── tests
+│   ├── __init__.py
+│   ├── conftest.py
+│   ├── e2e
+│   └── unit
+│       ├── __init__.py
+│       ├── core
+│       │   └── llm
+│       │       └── test_consumer.py
+│       ├── integrations
+│       │   └── openrouter
+│       │       └── test_openrouter_client.py
+│       └── src
+│           ├── cache
+│           └── services
+│               └── test_openrouter_llm_service.py
+└── uv.lock

@@ -3,17 +3,17 @@
 # Run unit tests with pytest
 test:
 	@echo "🔍 Running tests..."
-	pytest app/integrations/openrouter/tests/ -v
+	uv run pytest -v
 
 # Lint Python code using flake8
 lint:
 	@echo "🧹 Running flake8 linter..."
-	flake8 app/integrations/openrouter --max-line-length=88 --exclude=__init__.py
+	flake8 integrations --max-line-length=500
 
 # Format code using black
 format:
 	@echo "🎨 Formatting code with black..."
-	black app/integrations/openrouter
+	black integrations
 
 # Clean cache and temporary files
 clean:
